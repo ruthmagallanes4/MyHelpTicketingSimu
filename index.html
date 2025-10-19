@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>MyHelp — Ticketing System</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+:root{ --bg:#f5f7fb; --card:#ffffff; --muted:#6b7280; --accent:#0b74ff; --success:#10b981; --warn:#f59e0b; --danger:#ef4444; --hover:#e6f0ff;}
+*{box-sizing:border-box}
+body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial;margin:0;background:linear-gradient(180deg,#f7fbff 0%,var(--bg) 100%);color:#0f172a}
+.wrap{max-width:1100px;margin:28px auto;padding:0 16px}
+.card{background:var(--card);padding:24px;border-radius:12px;box-shadow:0 6px 16px rgba(15,23,42,0.08)}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+header h1{margin:0}
+.badge{background:rgba(255,255,255,0.85);padding:6px 12px;border-radius:999px;font-size:13px;color:var(--muted);border:1px solid rgba(11,20,40,0.08)}
+
+.app{display:grid;grid-template-columns:240px 1fr;gap:20px}
+.sidebar .brand{font-weight:700;color:var(--accent);font-size:20px;margin-bottom:16px}
+.nav{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.nav button{background:#f8fafc;border:0;padding:12px;border-radius:10px;text-align:left;cursor:pointer;color:#0f172a;border:1px solid transparent;transition:all 0.2s}
+.nav button.active{background:linear-gradient(90deg,var(--accent),#0b9bff);color:#fff}
+.nav button:hover{background:var(--hover)}
+
+.stats{display:flex;gap:12px;margin-bottom:16px}
+.stat{flex:1;padding:14px;border-radius:10px;background:linear-gradient(180deg,#fff,#fbfdff);border:1px solid #eef6ff;text-align:center}
+.stat .num{font-weight:700;font-size:18px}
+.small{font-size:13px;color:var(--muted)}
+
+.create-grid{display:grid;grid-template-columns:1fr 220px;gap:16px}
+input,textarea,select,button{font-family:inherit;font-size:14px}
+input,textarea,select{width:100%;padding:12px;border-radius:10px;border:1px solid #e6eef7;margin-bottom:8px}
+textarea{min-height:120px}
+button{cursor:pointer;background:var(--accent);color:#fff;border:none;padding:10px 16px;border-radius:10px;transition:all 0.2s}
+button.ghost{background:#f8fafc;color:#0f172a;border:1px solid #e6eef7}
+button:hover{opacity:0.9}
+
+.tickets-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.ticket{padding:16px;border-radius:12px;border:1px solid #e8f0ff;background:linear-gradient(180deg,#fff,#fbfdff);cursor:pointer;transition:all 0.2s}
+.ticket:hover{box-shadow:0 4px 12px rgba(15,23,42,0.1);transform:translateY(-2px)}
+.ticket .meta{font-size:13px;color:var(--muted);margin-bottom:10px}
+.title{font-weight:600;margin-bottom:6px}
+.status{display:inline-block;padding:6px 12px;border-radius:999px;font-size:12px;color:#fff}
+.st-Open{background:#6b7280}
+.st-In-Progress{background:var(--accent)}
+.st-On-Hold{background:var(--warn)}
+.st-Resolved{background:var(--success)}
+
+.modal{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.modal-card{width:880px;background:#fff;padding:24px;border-radius:12px}
+.comment{padding:12px;border-radius:10px;background:#fbfdff;border-left:4px solid #eef6ff;margin-bottom:10px}
+.timeline{font-size:13px;color:var(--muted);margin-top:10px}
+
+.toast{position:fixed;right:20px;bottom:20px;background:#111;color:#fff;padding:12px 16px;border-radius:10px;opacity:0;transform:translateY(20px);transition:all 240ms;z-index:999}
+.toast.show{opacity:1;transform:translateY(0)}
+
+@media(max-width:900px){.app{grid-template-columns:1fr}.tickets-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- LOGIN -->
+  <div id="login" class="card" style="max-width:520px;margin:40px auto;">
+    <h2>MyHelp</h2>
+    <p class="small">Simple ticketing environment for learning collaboration between employees, support, and developers.</p>
+    <div style="margin-top:16px">
+      <input id="li_user" placeholder="Username (user / tech / dev / admin)" />
+      <input id="li_pass" placeholder="Password" type="password" />
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button id="btn_login">Log in</button>
+        <button id="btn_clear" class="ghost" onclick="li_user.value=''; li_pass.value=''">Clear</button>
+      </div>
+      <p class="small" style="margin-top:10px">Try accounts: <strong>user/user123</strong>, <strong>tech/tech123</strong>, <strong>dev/dev123</strong>, <strong>admin/admin123</strong></p>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="main" style="display:none">
+    <header>
+      <div>
+        <h1>MyHelp</h1>
+        <div class="small">Ticketing — collaboration & support flow</div>
+      </div>
+      <div class="header-right">
+        <div id="who" class="badge"></div>
+        <button id="btn_logout" class="btn logout">Log out</button>
+      </div>
+    </header>
+
+    <div class="app">
+      <aside class="sidebar card">
+        <div class="brand">MyHelp</div>
+        <div id="roleBox" class="small"></div>
+        <div class="nav">
+          <button id="nav_my" class="active">My Tickets</button>
+          <button id="nav_create">Create Ticket</button>
+          <button id="nav_all">All Tickets</button>
+        </div>
+      </aside>
+
+      <section>
+        <div class="card">
+          <div class="stats">
+            <div class="stat"><div class="num" id="stat_total">0</div><div class="label">Total Tickets</div></div>
+            <div class="stat"><div class="num" id="stat_open">0</div><div class="label">Open</div></div>
+            <div class="stat"><div class="num" id="stat_inprog">0</div><div class="label">In Progress</div></div>
+            <div class="stat"><div class="num" id="stat_resolved">0</div><div class="label">Resolved</div></div>
+          </div>
+
+          <div id="panel_create" style="display:none">
+            <h3>Create Ticket</h3>
+            <div class="create-grid">
+              <div>
+                <input id="t_title" placeholder="Issue title" />
+                <textarea id="t_desc" placeholder="Describe steps, errors, environment..."></textarea>
+                <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+                  <select id="t_group"><option value="tech">Tech Support</option><option value="dev">Development</option></select>
+                  <input id="t_assigned" placeholder="Assign to (optional)" />
+                  <button id="btn_submit">Submit Ticket</button>
+                </div>
+              </div>
+              <div>
+                <div class="small">Tips</div>
+                <ul class="small">
+                  <li>Short title + detailed description.</li>
+                  <li>Assign to a member if known, else leave blank.</li>
+                  <li>Assign accurately (Tech for infra, Dev for app bugs).</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel_list" style="display:block;margin-top:16px">
+            <h3 id="list_title">My Tickets</h3>
+            <div id="tickets" class="tickets-grid"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal" class="modal">
+    <div class="modal-card card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div>
+          <h3 id="modal_title"></h3>
+          <div class="small" id="modal_meta"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="modal_status" style="padding:8px;border-radius:8px;border:1px solid #eef4ff"></select>
+          <input id="modal_assigned" style="padding:8px;border-radius:8px;border:1px solid #eef4ff" placeholder="Assigned to"/>
+          <button id="modal_close" class="ghost">Close</button>
+        </div>
+      </div>
+
+      <div>
+        <div id="modal_desc" class="small" style="margin-bottom:12px"></div>
+        <div class="comments" id="modal_comments"></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <input id="modal_note" placeholder="Add worknote or comment" style="flex:1;padding:10px;border-radius:8px;border:1px solid #eef4ff"/>
+          <button id="modal_add">Add Note</button>
+        </div>
+        <div class="timeline" id="modal_timeline" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Saved</div>
+</div>
+
+<script>
+const ACCOUNTS = {
+  user:{password:'user123',role:'employee',display:'Employee'},
+  tech:{password:'tech123',role:'tech',display:'Tech Support'},
+  dev:{password:'dev123',role:'dev',display:'Developer'},
+  admin:{password:'admin123',role:'admin',display:'Administrator'}
+};
+
+let current=null;
+let tickets=JSON.parse(localStorage.getItem('myhelp_tickets_v4')||'[]');
+const saveTickets=()=>localStorage.setItem('myhelp_tickets_v4',JSON.stringify(tickets));
+
+const li_user=document.getElementById('li_user'), li_pass=document.getElementById('li_pass');
+const btnLogin=document.getElementById('btn_login'), btnLogout=document.getElementById('btn_logout');
+const tTitle=document.getElementById('t_title'), tDesc=document.getElementById('t_desc'), tGroup=document.getElementById('t_group'), tAssigned=document.getElementById('t_assigned'), btnSubmit=document.getElementById('btn_submit');
+const ticketsWrap=document.getElementById('tickets');
+const modal=document.getElementById('modal'), modalTitle=document.getElementById('modal_title'), modalMeta=document.getElementById('modal_meta'), modalDesc=document.getElementById('modal_desc'), modalStatus=document.getElementById('modal_status'), modalComments=document.getElementById('modal_comments'), modalTimeline=document.getElementById('modal_timeline'), modalNote=document.getElementById('modal_note'), modalAdd=document.getElementById('modal_add'), modalClose=document.getElementById('modal_close'), modalAssigned=document.getElementById('modal_assigned');
+
+const navMy=document.getElementById('nav_my'), navCreate=document.getElementById('nav_create'), navAll=document.getElementById('nav_all');
+const toast=document.getElementById('toast');
+function showToast(msg){toast.textContent=msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),2000);}
+function uid(){return 'INC-'+Math.floor(Math.random()*90000+10000)}
+function nowTs(){return new Date().toLocaleString()}
+function esc(s){return s.replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))}
+
+// LOGIN
+btnLogin.onclick=()=>{
+  const u=li_user.value.trim(), p=li_pass.value;
+  if(ACCOUNTS[u]&&ACCOUNTS[u].password===p){
+    current={username:u,...ACCOUNTS[u]};
+    document.getElementById('login').style.display='none';
+    document.getElementById('main').style.display='block';
+    document.getElementById('who').textContent=current.display;
+    document.getElementById('roleBox').textContent='Role: '+current.role;
+    renderTickets('my'); showToast('Logged in!');
+  } else alert('Invalid username or password');
+}
+btnLogout.onclick=()=>{current=null; document.getElementById('main').style.display='none'; document.getElementById('login').style.display='block';}
+
+// CREATE TICKET
+btnSubmit.onclick=()=>{
+  const title=tTitle.value.trim(), desc=tDesc.value.trim(), group=tGroup.value, assigned=tAssigned.value.trim();
+  if(!title||!desc){alert('Fill title & description');return;}
+  const newT={id:uid(),title,description:desc,group,status:'Open',createdBy:current.username,assigned,comments:[],timeline:[{when:nowTs(),who:current.username,action:'Created ticket'}]};
+  tickets.push(newT); saveTickets(); tTitle.value=''; tDesc.value=''; tAssigned.value=''; showToast('Ticket created!'); renderTickets('my');
+}
+
+// RENDER TICKETS
+function renderTickets(mode){
+  ticketsWrap.innerHTML='';
+  let list=[];
+  if(current.role==='employee') list=tickets.filter(t=>t.createdBy===current.username);
+  else if(current.role==='tech' || current.role==='dev') list=tickets.filter(t=>t.group===current.role);
+  else list=tickets;
+
+  list.forEach(t=>{
+    const d=document.createElement('div'); d.className='ticket';
+    d.innerHTML=`<div class='title'>${esc(t.title)}</div>
+      <div class='meta'>ID:${t.id} • Group:${t.group.toUpperCase()} • Assigned:${esc(t.assigned||'—')} • Status: <span class="status st-${t.status.replace(' ','-')}">${t.status}</span></div>
+      <p class='small'>${esc(t.description)}</p>`;
+    d.onclick=()=>openTicket(t.id);
+    ticketsWrap.appendChild(d);
+  });
+  updateStats(list);
+}
+
+// STATS
+function updateStats(list){
+  document.getElementById('stat_total').textContent=list.length;
+  document.getElementById('stat_open').textContent=list.filter(t=>t.status==='Open').length;
+  document.getElementById('stat_inprog').textContent=list.filter(t=>t.status==='In Progress').length;
+  document.getElementById('stat_resolved').textContent=list.filter(t=>t.status==='Resolved').length;
+}
+
+// MODAL
+function openTicket(id){
+  const t=tickets.find(x=>x.id===id); if(!t) return;
+  modal.style.display='flex';
+  modalTitle.textContent=t.title;
+  modalMeta.textContent=`${t.id} • ${t.group.toUpperCase()} • Created by: ${t.createdBy}`;
+  modalDesc.textContent=t.description;
+
+  modalStatus.innerHTML='';
+  ['Open','In Progress','On Hold','Resolved'].forEach(s=>{
+    const o=document.createElement('option'); o.value=s; o.textContent=s;
+    if(t.status===s) o.selected=true;
+    modalStatus.appendChild(o);
+  });
+
+  modalAssigned.value=t.assigned||'';
+  // Only tech/dev can edit assigned
+  modalAssigned.readOnly = !(current.role==='tech'||current.role==='dev');
+
+  renderComments(t); renderTimeline(t);
+
+  modalAdd.onclick=()=>{
+    const note=modalNote.value.trim(); if(!note) return;
+    t.comments.push({who:current.username,note,when:nowTs()});
+    t.timeline.push({who:current.username,action:'Added note',when:nowTs()});
+    modalNote.value=''; saveTickets(); renderComments(t); renderTimeline(t); renderTickets('my'); showToast('Note added');
+  };
+
+  modalStatus.onchange=()=>{
+    t.status=modalStatus.value;
+    t.timeline.push({who:current.username,action:'Changed status to '+t.status,when:nowTs()});
+    saveTickets(); renderTickets('my'); showToast('Status updated');
+  };
+  modalAssigned.onchange=()=>{
+    t.assigned=modalAssigned.value.trim(); saveTickets(); renderTickets('my'); showToast('Assigned updated');
+  };
+}
+
+function renderComments(t){ modalComments.innerHTML=''; t.comments.forEach(c=>{const div=document.createElement('div');div.className='comment';div.textContent=`${c.when} • ${c.who}: ${c.note}`; modalComments.appendChild(div);}) }
+function renderTimeline(t){ modalTimeline.innerHTML=''; t.timeline.forEach(e=>{const div=document.createElement('div');div.textContent=`${e.when} • ${e.who} ${e.action}`; modalTimeline.appendChild(div);}) }
+
+modalClose.onclick=()=>{modal.style.display='none'}
+
+// NAV
+function clearNavActive(){[navMy,navCreate,navAll].forEach(b=>b.classList.remove('active'));}
+navMy.onclick=()=>{clearNavActive(); navMy.classList.add('active'); document.getElementById('panel_list').style.display='block'; document.getElementById('panel_create').style.display='none'; renderTickets('my');}
+navCreate.onclick=()=>{clearNavActive(); navCreate.classList.add('active'); document.getElementById('panel_create').style.display='block'; document.getElementById('panel_list').style.display='none';}
+navAll.onclick=()=>{clearNavActive(); navAll.classList.add('active'); document.getElementById('panel_list').style.display='block'; document.getElementById('panel_create').style.display='none'; renderTickets('all');}
+</script>
+</body>
+</html>
